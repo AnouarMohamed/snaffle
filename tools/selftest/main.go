@@ -46,8 +46,19 @@ func writeMsg(w io.Writer, hdr []byte, payload []byte) error {
 		xorBytes(p)
 		buf = append(buf, p...)
 	}
-	_, err := w.Write(buf)
-	return err
+	for len(buf) > 0 {
+		n, err := w.Write(buf)
+		if n > 0 {
+			buf = buf[n:]
+		}
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return io.ErrShortWrite
+		}
+	}
+	return nil
 }
 
 func must(err error) {
