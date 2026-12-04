@@ -1,0 +1,10 @@
+/snaffle
+/crackxor
+/selftest
+/detector
+/genpcap
+/loot/
+*.pcap
+*.pcapng
+*.log
+.DS_Store
