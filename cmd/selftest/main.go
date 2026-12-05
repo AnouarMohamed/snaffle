@@ -113,6 +113,7 @@ func syntheticFrame() ([]byte, error) {
 		return nil, err
 	}
 	payload := []byte("POST /login HTTP/1.1\r\nHost: victim.lab\r\n" +
+		"Cookie: session=lab-session-00010203\r\n" +
 		"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 27\r\n" +
 		"\r\nuser=admin&password=hunter2")
 	buffer := gopacket.NewSerializeBuffer()

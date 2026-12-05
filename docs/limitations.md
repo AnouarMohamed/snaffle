@@ -1,6 +1,6 @@
 # Limitations
 
-Snaffle is a learning and lab tool. These boundaries are intentional and should be considered when interpreting output.
+Snaffle is an authorized penetration-testing and security-research tool. These capability boundaries are intentional and should be considered when interpreting output or planning an engagement.
 
 ## Detection
 

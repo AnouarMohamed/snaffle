@@ -7,5 +7,7 @@
 *.pcap
 *.pcapng
 *.log
+__pycache__/
+*.pyc
 .DS_Store
 kimi.md

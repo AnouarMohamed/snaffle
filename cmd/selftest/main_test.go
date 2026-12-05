@@ -17,7 +17,7 @@ func TestSyntheticFrameProducesExpectedEvents(t *testing.T) {
 	}
 	inspector := inspect.New(inspect.Options{})
 	events := inspector.Inspect(frame, layers.LinkTypeEthernet, time.Now())
-	var foundHTTP, foundCredential bool
+	var foundHTTP, foundCredential, foundSession bool
 	for _, event := range events {
 		if event.Protocol == "HTTP" && strings.Contains(event.Message, "POST /login HTTP/1.1") {
 			foundHTTP = true
@@ -25,9 +25,12 @@ func TestSyntheticFrameProducesExpectedEvents(t *testing.T) {
 		if event.Heuristic && strings.Contains(event.Message, "password") {
 			foundCredential = true
 		}
+		if event.Protocol == "session" && strings.Contains(event.Message, "lab-session-00010203") {
+			foundSession = true
+		}
 	}
-	if !foundHTTP || !foundCredential {
-		t.Fatalf("events = %+v, want HTTP and heuristic password events", events)
+	if !foundHTTP || !foundCredential || !foundSession {
+		t.Fatalf("events = %+v, want HTTP, password, and session events", events)
 	}
 }
 

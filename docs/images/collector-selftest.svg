@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="811" viewBox="0 0 1600 811">
+<rect width="100%" height="100%" rx="12" fill="#111418"/>
+<path d="M0 12 Q0 0 12 0 H1588 Q1600 0 1600 12 V44 H0Z" fill="#252a31"/>
+<circle cx="24" cy="22" r="7" fill="#ff5f57"/>
+<circle cx="48" cy="22" r="7" fill="#febc2e"/>
+<circle cx="72" cy="22" r="7" fill="#28c840"/>
+<text x="100" y="28" fill="#c9d1d9" font-family="DejaVu Sans, sans-serif" font-size="16">Snaffle collector — recorded self-test and PCAP verification</text>
+<g font-family="DejaVu Sans Mono, monospace" font-size="15">
+<text x="24" y="70" xml:space="preserve" fill="#7ee787">$ ./bin/snaffle collect -l 127.0.0.1:45446 -o /tmp/opencode/snaffle-readme-evidence/loot</text>
+<text x="24" y="93" xml:space="preserve" fill="#d4d4d4">15:54:43.534593 [+] collector listening on 127.0.0.1:45446 (plain TCP), PCAPs -&gt; /tmp/opencode/snaffle-readme-evidence/loot/</text>
+<text x="24" y="116" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="139" xml:space="preserve" fill="#7ee787">$ ./bin/selftest -a 127.0.0.1:45446</text>
+<text x="24" y="162" xml:space="preserve" fill="#d4d4d4">[+] HELLO + one HTTP FRAME accepted by 127.0.0.1:45446</text>
+<text x="24" y="185" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="208" xml:space="preserve" fill="#d4d4d4">15:54:43.835582 [+] capture 127.0.0.1:58486 up: host=selftest iface=synthetic0 linktype=1 -&gt; /tmp/opencode/snaffle-readme-</text>
+<text x="24" y="231" xml:space="preserve" fill="#d4d4d4">    evidence/loot/selftest-127.0.0.1_58486-20261205T155443.835508089Z.pcap</text>
+<text x="24" y="254" xml:space="preserve" fill="#ffa657">15:54:43.835747 [credential] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | heuristic: credential-like keyword &quot;login&quot;: POST /login HTTP/1.1</text>
+<text x="24" y="277" xml:space="preserve" fill="#79c0ff">15:54:43.835751 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | heuristic: credential-like data: POST /login HTTP/1.1</text>
+<text x="24" y="300" xml:space="preserve" fill="#79c0ff">15:54:43.835753 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | Header: Host: victim.lab</text>
+<text x="24" y="323" xml:space="preserve" fill="#d2a8ff">15:54:43.835755 [session] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | heuristic: candidate session credential (replay not verified): Cookie: </text>
+<text x="24" y="346" xml:space="preserve" fill="#d4d4d4">    session=lab-session-00010203</text>
+<text x="24" y="369" xml:space="preserve" fill="#79c0ff">15:54:43.835756 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | Header: Cookie: session=lab-session-00010203</text>
+<text x="24" y="392" xml:space="preserve" fill="#79c0ff">15:54:43.835758 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | Header: Content-Type: application/x-www-form-urlencoded</text>
+<text x="24" y="415" xml:space="preserve" fill="#79c0ff">15:54:43.835760 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | Header: Content-Length: 27</text>
+<text x="24" y="438" xml:space="preserve" fill="#79c0ff">15:54:43.835762 [HTTP] 10.0.0.10:44444 -&gt; 10.0.0.20:80 | heuristic: credential-like data: Body: user=admin&amp;password=hunter2</text>
+<text x="24" y="461" xml:space="preserve" fill="#d4d4d4">15:54:43.835913 [+] capture 127.0.0.1:58486 closed cleanly</text>
+<text x="24" y="484" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="507" xml:space="preserve" fill="#7ee787">$ tcpdump -nn -A -r /tmp/opencode/snaffle-readme-evidence/loot/selftest-127.0.0.1_58486-20261205T155443.835508089Z.pcap &#x27;tcp port 80&#x27;</text>
+<text x="24" y="530" xml:space="preserve" fill="#d4d4d4">15:54:43.835430 IP 10.0.0.10.44444 &gt; 10.0.0.20.80: Flags [P.], seq 1:177, ack 0, win 65535, length 176: HTTP: POST /login HTTP/1.1</text>
+<text x="24" y="553" xml:space="preserve" fill="#d4d4d4">E.......@.f.</text>
+<text x="24" y="576" xml:space="preserve" fill="#d4d4d4">..</text>
+<text x="24" y="599" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="622" xml:space="preserve" fill="#d4d4d4">......P........P...v9..POST /login HTTP/1.1</text>
+<text x="24" y="645" xml:space="preserve" fill="#d4d4d4">Host: victim.lab</text>
+<text x="24" y="668" xml:space="preserve" fill="#d4d4d4">Cookie: session=lab-session-00010203</text>
+<text x="24" y="691" xml:space="preserve" fill="#d4d4d4">Content-Type: application/x-www-form-urlencoded</text>
+<text x="24" y="714" xml:space="preserve" fill="#d4d4d4">Content-Length: 27</text>
+<text x="24" y="737" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="760" xml:space="preserve" fill="#d4d4d4">user=admin&amp;password=hunter2</text>
+</g>
+</svg>

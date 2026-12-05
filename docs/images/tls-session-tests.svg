@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="558" viewBox="0 0 1600 558">
+<rect width="100%" height="100%" rx="12" fill="#111418"/>
+<path d="M0 12 Q0 0 12 0 H1588 Q1600 0 1600 12 V44 H0Z" fill="#252a31"/>
+<circle cx="24" cy="22" r="7" fill="#ff5f57"/>
+<circle cx="48" cy="22" r="7" fill="#febc2e"/>
+<circle cx="72" cy="22" r="7" fill="#28c840"/>
+<text x="100" y="28" fill="#c9d1d9" font-family="DejaVu Sans, sans-serif" font-size="16">TLS session metadata — regression tests and race suite</text>
+<g font-family="DejaVu Sans Mono, monospace" font-size="15">
+<text x="24" y="70" xml:space="preserve" fill="#7ee787">$ go test -run &#x27;TestClientHelloSessionIDAndSNI|TestFragmentedServerHelloSessionID&#x27; -v ./internal/inspect</text>
+<text x="24" y="93" xml:space="preserve" fill="#d4d4d4">=== RUN   TestClientHelloSessionIDAndSNI</text>
+<text x="24" y="116" xml:space="preserve" fill="#7ee787">--- PASS: TestClientHelloSessionIDAndSNI (0.00s)</text>
+<text x="24" y="139" xml:space="preserve" fill="#d4d4d4">=== RUN   TestFragmentedServerHelloSessionID</text>
+<text x="24" y="162" xml:space="preserve" fill="#7ee787">--- PASS: TestFragmentedServerHelloSessionID (0.00s)</text>
+<text x="24" y="185" xml:space="preserve" fill="#7ee787">PASS</text>
+<text x="24" y="208" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/inspect        (cached)</text>
+<text x="24" y="231" xml:space="preserve" fill="#d4d4d4"></text>
+<text x="24" y="254" xml:space="preserve" fill="#7ee787">$ go test -race ./...</text>
+<text x="24" y="277" xml:space="preserve" fill="#7ee787">ok      snaffle/cmd/crackxor</text>
+<text x="24" y="300" xml:space="preserve" fill="#7ee787">ok      snaffle/cmd/selftest</text>
+<text x="24" y="323" xml:space="preserve" fill="#7ee787">ok      snaffle/cmd/snaffle</text>
+<text x="24" y="346" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/arp</text>
+<text x="24" y="369" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/capture</text>
+<text x="24" y="392" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/collector</text>
+<text x="24" y="415" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/crackxor</text>
+<text x="24" y="438" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/inspect</text>
+<text x="24" y="461" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/pcapfile</text>
+<text x="24" y="484" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/protocol</text>
+<text x="24" y="507" xml:space="preserve" fill="#7ee787">ok      snaffle/internal/transport</text>
+</g>
+</svg>
