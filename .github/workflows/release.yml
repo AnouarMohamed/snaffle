@@ -1,0 +1,36 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: Install libpcap
+        run: sudo apt-get update && sudo apt-get install -y libpcap-dev
+      - name: Test
+        run: go test ./...
+      - name: Build release binaries
+        run: make build VERSION=${GITHUB_REF_NAME} BINARY_DIR=release
+      - name: Package
+        run: |
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -C release -czf snaffle-${GITHUB_REF_NAME}-linux-amd64.tar.gz snaffle selftest crackxor
+          sha256sum snaffle-${GITHUB_REF_NAME}-linux-amd64.tar.gz > snaffle-${GITHUB_REF_NAME}-linux-amd64.tar.gz.sha256
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            snaffle-${{ github.ref_name }}-linux-amd64.tar.gz
+            snaffle-${{ github.ref_name }}-linux-amd64.tar.gz.sha256
+          generate_release_notes: true

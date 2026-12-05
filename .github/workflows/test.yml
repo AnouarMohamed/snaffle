@@ -1,0 +1,35 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: Install libpcap
+        run: sudo apt-get update && sudo apt-get install -y libpcap-dev
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./...
+      - name: Test with race detector
+        run: go test -race ./...
+      - name: Build
+        run: |
+          go build -trimpath ./cmd/snaffle
+          go build -trimpath ./cmd/selftest
+          go build -trimpath ./cmd/crackxor
+      - name: Fuzz smoke tests
+        run: |
+          go test ./internal/protocol -run=^$ -fuzz=FuzzReadMessage -fuzztime=5s
+          go test ./internal/inspect -run=^$ -fuzz=FuzzInspect -fuzztime=5s
