@@ -33,8 +33,7 @@ func (s *tcpStream) parseTLS(f *flow, maxStream, maxFlow int, emitter *eventEmit
 		switch contentType {
 		case 20, 21, 23: // CCS, alert, application data
 		case 22: // handshake
-			if len(s.buf)+len(s.tls.handshake)+len(record) > maxStream ||
-				f.bufferedBytes()+len(record) > maxFlow {
+			if len(s.buf)+len(s.tls.handshake)+len(record) > maxStream || !f.canBuffer(len(record), maxFlow) {
 				s.failTLS()
 				return
 			}

@@ -346,6 +346,7 @@ func runCollect(ctx context.Context, args []string) error {
 	maxCaptureMiB := flags.Int64("max-capture-mib", collector.DefaultMaxCaptureBytes/(1<<20), "maximum PCAP bytes per session")
 	maxFlows := flags.Int("max-flows", 1024, "maximum TCP flows per capture session")
 	maxFlowKiB := flags.Int("max-flow-kib", 4096, "maximum buffered application KiB per flow")
+	maxBufferMiB := flags.Int("max-buffer-mib", inspect.DefaultMaxTotalBytes/(1<<20), "maximum total inspection buffer MiB per session")
 	maxStreamKiB := flags.Int("max-stream-kib", 256, "maximum buffered KiB per TCP direction")
 	flowIdle := flags.Duration("flow-idle", 2*time.Minute, "TCP flow idle expiration")
 	maxEvents := flags.Int("max-events", 32, "maximum inspection events per frame")
@@ -362,6 +363,7 @@ func runCollect(ctx context.Context, args []string) error {
 		return errors.New("read, write, and flow-idle durations must be greater than zero")
 	}
 	if *maxFlows <= 0 || *maxFlows > 1_000_000 || *maxFlowKiB <= 0 || *maxFlowKiB > 1<<20 ||
+		*maxBufferMiB <= 0 || *maxBufferMiB > 1024 ||
 		*maxStreamKiB <= 0 || *maxStreamKiB > 1<<20 || *maxEvents <= 0 || *maxEvents > 1_000_000 {
 		return errors.New("flow, stream, and event limits are outside their supported ranges")
 	}
@@ -387,7 +389,8 @@ func runCollect(ctx context.Context, args []string) error {
 		OutputDir: *outputDir, MaxConnections: *maxConnections,
 		ReadTimeout: *readTimeout, WriteTimeout: *writeTimeout, MaxCaptureBytes: *maxCaptureMiB << 20,
 		Inspection: inspect.Options{FlowIdleTimeout: *flowIdle, MaxFlows: *maxFlows,
-			MaxFlowBytes: *maxFlowKiB << 10, MaxStreamBuffer: *maxStreamKiB << 10, MaxEventsPerFrame: *maxEvents},
+			MaxFlowBytes: *maxFlowKiB << 10, MaxTotalBytes: *maxBufferMiB << 20,
+			MaxStreamBuffer: *maxStreamKiB << 10, MaxEventsPerFrame: *maxEvents},
 		Logger: log.Default(),
 	}, []byte(*key))
 	if err != nil {

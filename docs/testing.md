@@ -43,6 +43,17 @@ go test ./internal/inspect -list=Fuzz
 
 Fuzzing writes cache entries outside the repository. A crash-producing input should be retained as a regression test.
 
+## Benchmarks
+
+Measure core codec and inspection allocations and throughput:
+
+```bash
+go test ./internal/protocol -run=^$ -bench=. -benchmem
+go test ./internal/inspect -run=^$ -bench=. -benchmem
+```
+
+Benchmarks are regression indicators, not promises of network-wide performance. Compare results using the same Go version and hardware, and profile before optimizing.
+
 ## No-root end-to-end check
 
 Build and run the collector in one terminal:

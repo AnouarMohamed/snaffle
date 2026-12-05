@@ -206,7 +206,7 @@ func (s *tcpStream) appendBody(f *flow, data []byte, maxFlow int) {
 		return
 	}
 	n := min(len(data), remaining)
-	if f.bufferedBytes()+n > maxFlow {
+	if !f.canBuffer(n, maxFlow) {
 		s.http.truncated = true
 		return
 	}
@@ -269,7 +269,7 @@ func (p *credentialParser) feed(f *flow, data []byte, source, destination string
 			part = data[:index]
 		}
 		if !p.discard {
-			if len(p.line)+len(part) > lineLimit || f.bufferedBytes()+len(part) > maxFlow {
+			if len(p.line)+len(part) > lineLimit || !f.canBuffer(len(part), maxFlow) {
 				p.line = nil
 				p.discard = true
 			} else {

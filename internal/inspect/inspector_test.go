@@ -16,7 +16,7 @@ import (
 
 var testNow = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
-func tcpFrame(t *testing.T, ipv6 bool, srcIP, dstIP string, srcPort, dstPort uint16, seq uint32, syn bool, payload []byte) []byte {
+func tcpFrame(t testing.TB, ipv6 bool, srcIP, dstIP string, srcPort, dstPort uint16, seq uint32, syn bool, payload []byte) []byte {
 	t.Helper()
 	eth := &layers.Ethernet{
 		SrcMAC:       net.HardwareAddr{0, 1, 2, 3, 4, 5},
@@ -307,6 +307,44 @@ func TestBufferedMemoryAndEventLimits(t *testing.T) {
 	events := inspectOne(other, tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 1234, 80, 1, false, request))
 	if len(events) != 3 {
 		t.Fatalf("event limit: got %d events", len(events))
+	}
+}
+
+func TestTotalBufferedMemoryLimitAndAccounting(t *testing.T) {
+	i := New(Options{MaxFlows: 4, MaxFlowBytes: 64, MaxTotalBytes: 96, MaxStreamBuffer: 64})
+	for index, port := range []uint16{1001, 1002} {
+		frame := tcpFrame(t, false, "10.0.0.1", "10.0.0.2", port, 80, 1000, false, bytes.Repeat([]byte{byte('x' + index)}, 128))
+		inspectOne(i, frame)
+	}
+	if got := i.BufferedBytes(); got > 96 {
+		t.Fatalf("total buffered bytes = %d, limit 96", got)
+	}
+	total := 0
+	for _, f := range i.flows {
+		total += f.bufferedBytes()
+	}
+	if total != i.BufferedBytes() {
+		t.Fatalf("accounting = %d, actual = %d", i.BufferedBytes(), total)
+	}
+	if removed := i.Expire(testNow.Add(time.Hour)); removed != 2 || i.BufferedBytes() != 0 {
+		t.Fatalf("expiration removed=%d buffered=%d", removed, i.BufferedBytes())
+	}
+}
+
+func TestBufferedAccountingOnEvictionAndReset(t *testing.T) {
+	i := New(Options{MaxFlows: 1, MaxFlowBytes: 128, MaxTotalBytes: 128, MaxStreamBuffer: 64})
+	inspectOne(i, tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 1001, 80, 1000, false, bytes.Repeat([]byte{'x'}, 64)))
+	if i.BufferedBytes() != 64 {
+		t.Fatalf("initial buffered = %d", i.BufferedBytes())
+	}
+	inspectOne(i, tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 1002, 80, 2000, false, bytes.Repeat([]byte{'y'}, 32)))
+	if i.BufferedBytes() != 32 || i.FlowCount() != 1 {
+		t.Fatalf("after eviction buffered=%d flows=%d", i.BufferedBytes(), i.FlowCount())
+	}
+	// A new SYN on the same tuple releases the previous incarnation's buffers.
+	inspectOne(i, tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 1002, 80, 5000, true, nil))
+	if i.BufferedBytes() != 0 {
+		t.Fatalf("after SYN reset buffered=%d", i.BufferedBytes())
 	}
 }
 

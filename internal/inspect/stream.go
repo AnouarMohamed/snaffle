@@ -111,7 +111,7 @@ func (s *tcpStream) insert(f *flow, seq uint32, data []byte, maxStream, maxFlow 
 		if len(piece.data) == 0 || s.broken {
 			continue
 		}
-		if s.pendingSize+len(piece.data) > maxStream || f.bufferedBytes()+len(piece.data) > maxFlow {
+		if s.pendingSize+len(piece.data) > maxStream || !f.canBuffer(len(piece.data), maxFlow) {
 			continue
 		}
 		copyOfPart := append([]byte(nil), piece.data...)
@@ -158,7 +158,7 @@ func (s *tcpStream) feed(f *flow, data []byte, hints protocolHints, maxStream, m
 		return
 	}
 	s.cred.feed(f, data, s.source, s.destination, maxStream, maxFlow, emitter)
-	if len(s.buf)+len(data) > maxStream || f.bufferedBytes()+len(data) > maxFlow {
+	if len(s.buf)+len(data) > maxStream || !f.canBuffer(len(data), maxFlow) {
 		s.broken = true
 		s.clearApplicationBuffers()
 		return

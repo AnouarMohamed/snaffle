@@ -27,12 +27,13 @@ type Event struct {
 }
 
 // Options controls flow lifetime and memory/output limits. Non-positive values
-// select defaults. MaxFlowBytes applies to buffered application data in each
-// flow; MaxFlows consequently also places a bound on total buffered data.
+// select defaults. MaxFlowBytes applies per flow and MaxTotalBytes applies
+// across every flow owned by the Inspector.
 type Options struct {
 	FlowIdleTimeout   time.Duration
 	MaxFlows          int
 	MaxFlowBytes      int
+	MaxTotalBytes     int
 	MaxStreamBuffer   int
 	MaxEventsPerFrame int
 }
@@ -41,6 +42,8 @@ const (
 	defaultFlowIdleTimeout = 2 * time.Minute
 	defaultMaxFlows        = 1024
 	defaultMaxFlowBytes    = 4 << 20
+	// DefaultMaxTotalBytes bounds buffered application data per Inspector.
+	DefaultMaxTotalBytes   = 16 << 20
 	defaultMaxStreamBuffer = 256 << 10
 	defaultMaxEvents       = 32
 	maxMessageBytes        = 512
@@ -49,8 +52,9 @@ const (
 // Inspector keeps reassembly state for one packet source. It is not safe for
 // concurrent use.
 type Inspector struct {
-	opts  Options
-	flows map[flowKey]*flow
+	opts     Options
+	flows    map[flowKey]*flow
+	buffered int
 }
 
 type flowKey struct {
@@ -63,6 +67,8 @@ type flow struct {
 	key      flowKey
 	lastUsed time.Time
 	streams  [2]tcpStream
+	owner    *Inspector
+	base     int // owner.buffered includes this many bytes from this flow.
 }
 
 // New constructs an Inspector with sane defaults for unspecified limits.
@@ -75,6 +81,9 @@ func New(o Options) *Inspector {
 	}
 	if o.MaxFlowBytes <= 0 {
 		o.MaxFlowBytes = defaultMaxFlowBytes
+	}
+	if o.MaxTotalBytes <= 0 {
+		o.MaxTotalBytes = DefaultMaxTotalBytes
 	}
 	if o.MaxStreamBuffer <= 0 {
 		o.MaxStreamBuffer = defaultMaxStreamBuffer
@@ -140,7 +149,12 @@ func (i *Inspector) Inspect(frame []byte, lt layers.LinkType, now time.Time) (ev
 		f := i.flows[key]
 		if f == nil {
 			f = i.addFlow(key, now)
-		} else if tl.SYN && !tl.ACK &&
+		}
+		f.base = f.bufferedBytes()
+		defer func() {
+			i.buffered += f.bufferedBytes() - f.base
+		}()
+		if tl.SYN && !tl.ACK &&
 			(!f.streams[direction].synSeen || f.streams[direction].synSeq != tl.Seq) {
 			// A new SYN on the same four-tuple starts a new incarnation. A
 			// retransmitted SYN, however, must not rewind established state.
@@ -167,6 +181,7 @@ func (i *Inspector) Expire(now time.Time) int {
 	for key, f := range i.flows {
 		idle := now.Sub(f.lastUsed)
 		if idle >= i.opts.FlowIdleTimeout && idle >= 0 {
+			i.buffered -= f.bufferedBytes()
 			delete(i.flows, key)
 			removed++
 		}
@@ -182,6 +197,14 @@ func (i *Inspector) FlowCount() int {
 	return len(i.flows)
 }
 
+// BufferedBytes returns the application bytes currently retained across flows.
+func (i *Inspector) BufferedBytes() int {
+	if i == nil {
+		return 0
+	}
+	return i.buffered
+}
+
 func (i *Inspector) addFlow(key flowKey, now time.Time) *flow {
 	if len(i.flows) >= i.opts.MaxFlows {
 		var oldestKey flowKey
@@ -193,10 +216,11 @@ func (i *Inspector) addFlow(key flowKey, now time.Time) *flow {
 			}
 		}
 		if !first {
+			i.buffered -= i.flows[oldestKey].bufferedBytes()
 			delete(i.flows, oldestKey)
 		}
 	}
-	f := &flow{key: key, lastUsed: now}
+	f := &flow{key: key, lastUsed: now, owner: i}
 	f.streams[0].source = endpoint(key.aIP, key.aPort)
 	f.streams[0].destination = endpoint(key.bIP, key.bPort)
 	f.streams[1].source = endpoint(key.bIP, key.bPort)
@@ -212,6 +236,19 @@ func (f *flow) reset() {
 
 func (f *flow) bufferedBytes() int {
 	return f.streams[0].bufferedBytes() + f.streams[1].bufferedBytes()
+}
+
+func (f *flow) canBuffer(additional, maxFlow int) bool {
+	if additional < 0 || f.bufferedBytes()+additional > maxFlow {
+		return false
+	}
+	if f.owner == nil {
+		return true
+	}
+	// During one Inspect call, global accounting is finalized by a defer. The
+	// base adjustment makes successive allocations in that call see new usage.
+	currentTotal := f.owner.buffered + f.bufferedBytes() - f.base
+	return currentTotal >= 0 && additional <= f.owner.opts.MaxTotalBytes-currentTotal
 }
 
 func (i *Inspector) inspectTCP(f *flow, direction int, tcp *layers.TCP, emitter *eventEmitter) {

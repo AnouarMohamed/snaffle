@@ -40,7 +40,7 @@ internal/protocol ----> TCP or TLS ----> internal/collector
 
 A capture session starts with `HELLO`, followed by sequence-numbered `FRAME` and `HEARTBEAT` messages. `ERROR` reports a protocol failure and `CLOSE` ends a session. Message sizes are checked before allocation.
 
-Each collector connection owns its PCAP writer and inspector. This avoids shared inspection state between clients. The server bounds concurrent connections and each PCAP's size; the inspector bounds flow count, buffered bytes, and idle lifetime.
+Each collector connection owns its PCAP writer and inspector. This avoids shared inspection state between clients. The server bounds concurrent connections and each PCAP's size; the inspector bounds flow count, per-flow/per-stream buffering, total per-session buffering (16 MiB by default), and idle lifetime.
 
 ## Shutdown and failure behavior
 

@@ -106,7 +106,7 @@ The optional `-k` flag applies repeating-XOR obfuscation to frame payloads. **It
 - Versioned, strictly validated messages with size and sequence checks.
 - Short read/write handling and connection deadlines.
 - Bounded concurrent collector connections and per-session PCAP sizes.
-- TCP sequence-aware reassembly with flow count, memory, buffering, and idle-time limits.
+- TCP sequence-aware reassembly with flow count, per-flow, per-stream, and total per-session buffer limits plus idle expiration.
 - Out-of-order segment and retransmission handling.
 - Nanosecond PCAP timestamps and preserved original wire lengths.
 - Exclusive, collision-resistant PCAP creation.
