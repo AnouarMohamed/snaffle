@@ -7,7 +7,7 @@ Snaffle is a learning and lab tool. These boundaries are intentional and should 
 - Inspection is heuristic, not a complete intrusion-detection system.
 - Credential-like keyword matches are labeled heuristic. They are not proof that a valid credential was observed.
 - HTTP recognition covers common request forms, not every HTTP/1.1 edge case. HTTP/2 and HTTP/3 are not decoded.
-- TLS inspection extracts SNI from an unencrypted, reassembled ClientHello. It does not decrypt TLS application data. Encrypted ClientHello can hide SNI.
+- TLS inspection extracts SNI and session/legacy session IDs from unencrypted, reassembled ClientHello and ServerHello messages. Session IDs are identifiers, not encryption keys; displaying them does not enable TLS decryption. Encrypted ClientHello can hide SNI, and later encrypted handshake messages are not decoded.
 - DNS inspection decodes standard UDP and TCP DNS messages supported by gopacket. DNS over TLS, HTTPS, and QUIC are not decoded.
 - Capture files contain frames, not a statement that every network packet was observed. Packet drops, snaplen truncation, filters, virtual networking, and switch behavior can create gaps.
 

@@ -24,6 +24,8 @@ type Event struct {
 	Destination string
 	Message     string
 	Heuristic   bool
+	ServerName  string // TLS SNI, when present
+	SessionID   string // TLS session/legacy session ID as lowercase hexadecimal
 }
 
 // Options controls flow lifetime and memory/output limits. Non-positive values

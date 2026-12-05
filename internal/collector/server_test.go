@@ -95,13 +95,18 @@ func hello(sequence uint64) *protocol.Message {
 
 func frameMessage(t *testing.T) *protocol.Message {
 	t.Helper()
+	payload := []byte("POST /login HTTP/1.1\r\nHost: test\r\nContent-Length: 16\r\n\r\npassword=hunter2")
+	return tcpPayloadMessage(t, payload, 80)
+}
+
+func tcpPayloadMessage(t *testing.T, payload []byte, destinationPort uint16) *protocol.Message {
+	t.Helper()
 	ethernet := &layers.Ethernet{SrcMAC: net.HardwareAddr{0, 1, 2, 3, 4, 5}, DstMAC: net.HardwareAddr{6, 7, 8, 9, 10, 11}, EthernetType: layers.EthernetTypeIPv4}
 	ip := &layers.IPv4{Version: 4, IHL: 5, TTL: 64, Protocol: layers.IPProtocolTCP, SrcIP: net.IP{10, 0, 0, 1}, DstIP: net.IP{10, 0, 0, 2}}
-	tcp := &layers.TCP{SrcPort: 12345, DstPort: 80, Seq: 1, ACK: true, Window: 65535}
+	tcp := &layers.TCP{SrcPort: 12345, DstPort: layers.TCPPort(destinationPort), Seq: 1, ACK: true, Window: 65535}
 	if err := tcp.SetNetworkLayerForChecksum(ip); err != nil {
 		t.Fatal(err)
 	}
-	payload := []byte("POST /login HTTP/1.1\r\nHost: test\r\nContent-Length: 16\r\n\r\npassword=hunter2")
 	buffer := gopacket.NewSerializeBuffer()
 	if err := gopacket.SerializeLayers(buffer, gopacket.SerializeOptions{FixLengths: true, ComputeChecksums: true}, ethernet, ip, tcp, gopacket.Payload(payload)); err != nil {
 		t.Fatal(err)
@@ -154,6 +159,37 @@ func TestCollectorSessionAndPCAP(t *testing.T) {
 	logText := server.logs.String()
 	if !strings.Contains(logText, "POST /login HTTP/1.1") || !strings.Contains(logText, "heuristic") {
 		t.Fatalf("collector logs missing inspection events:\n%s", logText)
+	}
+}
+
+func TestCollectorLogsTLSSessionID(t *testing.T) {
+	server := startTestServer(t, nil)
+	conn := server.dial(t)
+	writeClient(t, conn, hello(1))
+
+	sessionID := []byte{0, 1, 2, 3, 0xfe, 0xff}
+	body := make([]byte, 34)
+	copy(body, []byte{0x03, 0x03})
+	body = append(body, byte(len(sessionID)))
+	body = append(body, sessionID...)
+	body = append(body, 0, 2, 0x13, 0x01, 1, 0) // cipher suites and compression
+	handshake := []byte{1, 0, 0, byte(len(body))}
+	handshake = append(handshake, body...)
+	record := []byte{0x16, 0x03, 0x03, byte(len(handshake) >> 8), byte(len(handshake))}
+	record = append(record, handshake...)
+	writeClient(t, conn, tcpPayloadMessage(t, record, 443))
+	writeClient(t, conn, &protocol.Message{Version: protocol.Version, Type: protocol.TypeClose, Sequence: 3})
+	if _, err := protocol.New(conn, nil, nil).ReadMessage(); err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+	server.cancel()
+	if err := <-server.done; err != nil {
+		t.Fatal(err)
+	}
+	server.done = nil
+	if !strings.Contains(server.logs.String(), "ClientHello Session ID: 00010203feff") {
+		t.Fatalf("collector did not log TLS session ID:\n%s", server.logs.String())
 	}
 }
 

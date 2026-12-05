@@ -586,7 +586,7 @@ The collector performs bounded TCP sequence-aware reassembly and prints:
 
 - HTTP request lines, including requests split across ordinary TCP segments.
 - DNS names over UDP and reassembled TCP DNS.
-- TLS ClientHello SNI from a reassembled unencrypted handshake.
+- TLS ClientHello SNI and session IDs, plus echoed ServerHello session IDs, from reassembled unencrypted handshakes. Session IDs are identifiers, not decryption keys.
 - Heuristic lines containing strings such as `password`, `login`, `token`, or `flag{`.
 
 It is not a full endpoint TCP-stack emulator and does not decrypt application protocols. Flow count, memory, buffering, and expiration are bounded. See [docs/limitations.md](docs/limitations.md) before interpreting missing or heuristic results.

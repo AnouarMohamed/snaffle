@@ -9,7 +9,7 @@ Snaffle captures network frames in a lab, saves them as PCAP files, and optional
 | Program | What it does |
 |---|---|
 | `snaffle sniff` | Captures frames with libpcap. Writes a local PCAP, streams frames to a collector, or does both. |
-| `snaffle collect` | Receives frames, writes one PCAP per connection, reassembles bounded TCP streams, and logs DNS names, HTTP requests, TLS SNI, and credential-like keyword matches. |
+| `snaffle collect` | Receives frames, writes one PCAP per connection, reassembles bounded TCP streams, and logs DNS names, HTTP requests, TLS SNI and session IDs, and credential-like keyword matches. |
 | `snaffle arp` | Resolves two lab hosts, sends forged ARP replies until stopped, then attempts to restore the original mappings. It does not enable IP forwarding automatically. |
 | `snaffle ifaces` | Lists libpcap interfaces and their addresses. |
 | `selftest` | Sends a synthetic HTTP frame to a collector. No root or live capture is needed. |

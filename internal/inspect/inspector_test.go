@@ -3,6 +3,7 @@ package inspect
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/hex"
 	"fmt"
 	"math/rand"
 	"net"
@@ -190,6 +191,75 @@ func TestTLSFragmentedRecordsAndHandshakes(t *testing.T) {
 	}
 	if events[0].Source != "[2001:db8::1]:44444" || events[0].Destination != "[2001:db8::2]:443" {
 		t.Fatalf("IPv6 endpoints: %+v", events[0])
+	}
+}
+
+func TestClientHelloSessionIDAndSNI(t *testing.T) {
+	sessionID := []byte{0x00, 0x01, 0x02, 0x03, 0x7f, 0x80, 0xfe, 0xff}
+	handshake := completeClientHelloWithSession("session.example.test", sessionID, true)
+	wire := tlsRecord(22, handshake)
+	i := New(Options{})
+	var events []Event
+	for index, value := range wire {
+		frame := tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 44444, 443, uint32(1001+index), false, []byte{value})
+		events = append(events, inspectOne(i, frame)...)
+	}
+	if len(events) != 1 {
+		t.Fatalf("ClientHello events = %+v", events)
+	}
+	wantID := hex.EncodeToString(sessionID)
+	if events[0].SessionID != wantID || events[0].ServerName != "session.example.test" {
+		t.Fatalf("structured metadata = %+v", events[0])
+	}
+	if !strings.Contains(events[0].Message, "SNI: session.example.test") || !strings.Contains(events[0].Message, "Session ID: "+wantID) {
+		t.Fatalf("log message = %q", events[0].Message)
+	}
+}
+
+func TestClientHelloSessionIDWithoutSNI(t *testing.T) {
+	sessionID := []byte{0xde, 0xad, 0xbe, 0xef}
+	handshake := completeClientHelloWithSession("", sessionID, false)
+	events := inspectOne(New(Options{}), tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 44444, 443, 1, false, tlsRecord(22, handshake)))
+	if len(events) != 1 || events[0].SessionID != "deadbeef" || events[0].ServerName != "" {
+		t.Fatalf("session-only ClientHello events = %+v", events)
+	}
+}
+
+func TestFragmentedServerHelloSessionID(t *testing.T) {
+	sessionID := []byte{0x10, 0x20, 0x30, 0x40, 0x50}
+	body := make([]byte, 34)
+	copy(body, []byte{0x03, 0x03})
+	body = append(body, byte(len(sessionID)))
+	body = append(body, sessionID...)
+	body = append(body, 0x13, 0x01, 0) // cipher suite and null compression
+	handshake := []byte{2, 0, 0, byte(len(body))}
+	handshake = append(handshake, body...)
+	wire := tlsRecord(22, handshake)
+
+	i := New(Options{})
+	var events []Event
+	for index, value := range wire {
+		frame := tcpFrame(t, false, "10.0.0.2", "10.0.0.1", 443, 44444, uint32(2001+index), false, []byte{value})
+		events = append(events, inspectOne(i, frame)...)
+	}
+	if len(events) != 1 || events[0].SessionID != "1020304050" || !strings.Contains(events[0].Message, "ServerHello Session ID: 1020304050") {
+		t.Fatalf("ServerHello events = %+v", events)
+	}
+}
+
+func TestTLSHelloRejectsOversizedAndTruncatedSessionID(t *testing.T) {
+	client := completeClientHelloWithSession("example.test", make([]byte, 33), true)
+	if _, ok := clientHelloInfo(client[4:]); ok {
+		t.Fatal("accepted a 33-byte ClientHello session ID")
+	}
+	serverBody := make([]byte, 35)
+	serverBody[34] = 32 // Declared session ID is absent.
+	server := append([]byte{2, 0, 0, byte(len(serverBody))}, serverBody...)
+	for length := 4; length < len(server); length++ {
+		_ = inspectOne(New(Options{}), tcpFrame(t, false, "10.0.0.2", "10.0.0.1", 443, 44444, 1, false, tlsRecord(22, server[:length])))
+	}
+	if _, ok := serverHelloInfo(serverBody); ok {
+		t.Fatal("accepted truncated ServerHello session ID")
 	}
 }
 
@@ -383,20 +453,32 @@ func tlsClientHelloRecords(name string, recordSizes []int) []byte {
 }
 
 func completeClientHello(name string) []byte {
+	return completeClientHelloWithSession(name, nil, true)
+}
+
+func completeClientHelloWithSession(name string, sessionID []byte, includeSNI bool) []byte {
 	body := make([]byte, 34)
 	copy(body, []byte{0x03, 0x03})
-	body = append(body, 0)                // session ID
+	body = append(body, byte(len(sessionID)))
+	body = append(body, sessionID...)
 	body = append(body, 0, 2, 0x13, 0x01) // one cipher suite
 	body = append(body, 1, 0)             // one null compression
-	serverName := []byte(name)
-	extensionData := []byte{byte((len(serverName) + 3) >> 8), byte(len(serverName) + 3), 0, byte(len(serverName) >> 8), byte(len(serverName))}
-	extensionData = append(extensionData, serverName...)
-	extension := []byte{0, 0, byte(len(extensionData) >> 8), byte(len(extensionData))}
-	extension = append(extension, extensionData...)
-	body = append(body, byte(len(extension)>>8), byte(len(extension)))
-	body = append(body, extension...)
+	if includeSNI {
+		serverName := []byte(name)
+		extensionData := []byte{byte((len(serverName) + 3) >> 8), byte(len(serverName) + 3), 0, byte(len(serverName) >> 8), byte(len(serverName))}
+		extensionData = append(extensionData, serverName...)
+		extension := []byte{0, 0, byte(len(extensionData) >> 8), byte(len(extensionData))}
+		extension = append(extension, extensionData...)
+		body = append(body, byte(len(extension)>>8), byte(len(extension)))
+		body = append(body, extension...)
+	}
 	handshake := []byte{1, byte(len(body) >> 16), byte(len(body) >> 8), byte(len(body))}
 	return append(handshake, body...)
+}
+
+func tlsRecord(contentType byte, handshake []byte) []byte {
+	record := []byte{contentType, 0x03, 0x03, byte(len(handshake) >> 8), byte(len(handshake))}
+	return append(record, handshake...)
 }
 
 func FuzzInspect(f *testing.F) {
@@ -415,6 +497,7 @@ func FuzzClientHelloAndDNS(f *testing.F) {
 	f.Add([]byte{0x16, 0x03, 0x03, 0, 0})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, _ = clientHelloSNI(data)
+		_, _ = serverHelloInfo(data)
 		emitter := eventEmitter{limit: 4}
 		emitDNS(data, "DNS", "source", "destination", &emitter)
 	})
