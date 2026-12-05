@@ -146,6 +146,34 @@ func TestHTTPSplitOutOfOrderRetransmissionAndOverlap(t *testing.T) {
 	}
 }
 
+func TestHTTPSessionCredentialEvents(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+		port    uint16
+		want    string
+	}{
+		{name: "cookie", port: 80, payload: "GET /account HTTP/1.1\r\nCookie: session=abc123\r\n\r\n", want: "Cookie: session=abc123"},
+		{name: "authorization", port: 80, payload: "GET /api HTTP/1.1\r\nAuthorization: Bearer abc123\r\n\r\n", want: "Authorization: Bearer abc123"},
+		{name: "set cookie", port: 80, payload: "HTTP/1.1 200 OK\r\nSet-Cookie: session=abc123; HttpOnly\r\nContent-Length: 0\r\n\r\n", want: "Set-Cookie: session=abc123; HttpOnly"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			frame := tcpFrame(t, false, "10.0.0.1", "10.0.0.2", 1234, test.port, 1, false, []byte(test.payload))
+			events := inspectOne(New(Options{}), frame)
+			found := false
+			for _, event := range events {
+				if event.Protocol == "session" && event.Heuristic && strings.Contains(event.Message, test.want) {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("session event %q missing from %+v", test.want, events)
+			}
+		})
+	}
+}
+
 func TestHandshakelessFlowWaitsForRecognizableStart(t *testing.T) {
 	i := New(Options{})
 	// The first observed bytes do not establish an HTTP boundary. They must not

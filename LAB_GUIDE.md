@@ -43,6 +43,8 @@ There is no persistence, privilege escalation, stealth, antivirus evasion, or au
 1. **Capture and exfiltration:** run `sniff` on the victim. Every matching frame is sent to the attacker.
 2. **ARP man-in-the-middle:** run `arp` and `sniff` on the attacker. The victim and server continue communicating, but their packets pass through the attacker first.
 
+For passive HTTPS observation, HTTP application-cookie replay, and trusted-CA TLS interception, continue with [docs/SESSION_HIJACKING_LAB.md](docs/SESSION_HIJACKING_LAB.md).
+
 ---
 
 ## 2. Repository layout

@@ -9,7 +9,7 @@ Snaffle captures network frames in a lab, saves them as PCAP files, and optional
 | Program | What it does |
 |---|---|
 | `snaffle sniff` | Captures frames with libpcap. Writes a local PCAP, streams frames to a collector, or does both. |
-| `snaffle collect` | Receives frames, writes one PCAP per connection, reassembles bounded TCP streams, and logs DNS names, HTTP requests, TLS SNI and session IDs, and credential-like keyword matches. |
+| `snaffle collect` | Receives frames, writes one PCAP per connection, reassembles bounded TCP streams, and logs DNS names, HTTP requests, TLS SNI and session IDs, HTTP cookie/authorization candidates, and credential-like keyword matches. |
 | `snaffle arp` | Resolves two lab hosts, sends forged ARP replies until stopped, then attempts to restore the original mappings. It does not enable IP forwarding automatically. |
 | `snaffle ifaces` | Lists libpcap interfaces and their addresses. |
 | `selftest` | Sends a synthetic HTTP frame to a collector. No root or live capture is needed. |
@@ -149,6 +149,7 @@ See [Testing](docs/testing.md) for integration and fuzz commands.
 ## Documentation
 
 - [LAB_GUIDE.md](LAB_GUIDE.md) — reproducible Fedora three-VM lab and cleanup.
+- [Session interception labs](docs/SESSION_HIJACKING_LAB.md) — passive HTTPS, HTTP cookie replay, and trusted-CA TLS proxy exercises.
 - [Architecture](docs/architecture.md) — package responsibilities and data flow.
 - [Protocol](docs/protocol.md) — version 1 wire specification.
 - [Testing](docs/testing.md) — unit, integration, fuzz, and live checks.

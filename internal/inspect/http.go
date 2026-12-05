@@ -129,7 +129,15 @@ func (s *tcpStream) parseHTTP(f *flow, maxFlow int, emitter *eventEmitter) {
 				return
 			}
 			name, value = strings.TrimSpace(name), strings.TrimSpace(value)
-			switch strings.ToLower(name) {
+			lowerName := strings.ToLower(name)
+			// Session material is surfaced separately from generic HTTP headers.
+			// Presence does not prove that a credential is valid or replayable.
+			switch lowerName {
+			case "cookie", "set-cookie", "authorization":
+				emitter.emit("session", s.source, s.destination,
+					"candidate session credential (replay not verified): "+name+": "+value, true)
+			}
+			switch lowerName {
 			case "content-length":
 				length, err := strconv.ParseInt(value, 10, 64)
 				if err != nil || length < 0 || length > 1<<34 {
