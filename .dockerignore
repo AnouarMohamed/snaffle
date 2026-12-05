@@ -1,0 +1,10 @@
+.git
+.github
+bin
+loot
+*.pcap
+*.pcapng
+*.log
+snaffle
+selftest
+crackxor

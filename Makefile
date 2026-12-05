@@ -29,8 +29,8 @@ fmt-check:
 	@test -z "$$(gofmt -l .)" || (gofmt -l .; exit 1)
 
 fuzz-smoke:
-	go test ./internal/protocol -run=^$$ -fuzz=FuzzReadMessage -fuzztime=5s
-	go test ./internal/inspect -run=^$$ -fuzz=FuzzInspect -fuzztime=5s
+	go test ./internal/protocol -run=^$$ -fuzz=FuzzReadMessage -fuzztime=5s -parallel=1
+	go test ./internal/inspect -run=^$$ -fuzz=FuzzInspect -fuzztime=5s -parallel=1
 
 clean:
 	rm -rf $(BINARY_DIR)

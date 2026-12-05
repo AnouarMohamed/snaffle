@@ -21,7 +21,7 @@ git tag -a v1.0.0 -m 'Snaffle v1.0.0'
 git push origin v1.0.0
 ```
 
-The release workflow builds Linux amd64 binaries with `-trimpath`, `-buildvcs=false`, and version metadata, then publishes archives and SHA-256 checksums. Binaries dynamically link libpcap; target machines need a compatible runtime library.
+The release workflow builds Linux amd64 binaries with `-trimpath`, `-buildvcs=false`, and version metadata, then publishes archives and SHA-256 checksums. It also pushes Linux amd64 container images to `ghcr.io/anouarmohamed/snaffle`, `ghcr.io/anouarmohamed/snaffle-selftest`, and `ghcr.io/anouarmohamed/snaffle-crackxor` using the release tag and `latest`. Binaries dynamically link libpcap; target machines need a compatible runtime library. Container images include that runtime library.
 
 Local release-style builds:
 

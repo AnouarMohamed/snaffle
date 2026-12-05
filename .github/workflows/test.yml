@@ -31,5 +31,5 @@ jobs:
           go build -trimpath ./cmd/crackxor
       - name: Fuzz smoke tests
         run: |
-          go test ./internal/protocol -run=^$ -fuzz=FuzzReadMessage -fuzztime=5s
-          go test ./internal/inspect -run=^$ -fuzz=FuzzInspect -fuzztime=5s
+          go test ./internal/protocol -run=^$ -fuzz=FuzzReadMessage -fuzztime=5s -parallel=1
+          go test ./internal/inspect -run=^$ -fuzz=FuzzInspect -fuzztime=5s -parallel=1

@@ -133,7 +133,7 @@ mkdir -p loot/selftest
 Expected output:
 
 ```text
-[+] collector listening on 127.0.0.1:4444, pcaps -> loot/selftest/
+[+] collector listening on 127.0.0.1:4444 (plain TCP), PCAPs -> loot/selftest/
 ```
 
 `127.0.0.1` means only programs on the same machine can connect.
@@ -148,16 +148,16 @@ cd ~/snaffle
 Expected client output:
 
 ```text
-[+] hello + 1 frame sent to 127.0.0.1:4444
+[+] HELLO + one HTTP FRAME accepted by 127.0.0.1:4444
 ```
 
 Expected collector output will resemble:
 
 ```text
-[+] implant 127.0.0.1:... up: host=selftest iface=lo linktype=1 -> loot/selftest/selftest-....pcap
-[http] 10.0.0.10:44444 -> 10.0.0.20:80 | POST /login HTTP/1.1
-[hit "password"] 10.0.0.10:44444 -> 10.0.0.20:80 | user=admin&password=hunter2
-[-] implant 127.0.0.1:... gone
+[+] capture 127.0.0.1:... up: host=selftest iface=synthetic0 linktype=1 -> loot/selftest/selftest-....pcap
+[credential] 10.0.0.10:44444 -> 10.0.0.20:80 | heuristic: credential-like keyword "login": POST /login HTTP/1.1
+[HTTP] 10.0.0.10:44444 -> 10.0.0.20:80 | heuristic: credential-like data: Body: user=admin&password=hunter2
+[+] capture 127.0.0.1:... closed cleanly
 ```
 
 Read the generated pcap:
@@ -208,6 +208,7 @@ CON="Wired connection 2"
 ```
 
 `CON` must exactly match the NetworkManager connection name shown by `nmcli`.
+Shell variables are local to each terminal. Set `IFACE` again in every new terminal that uses it, especially the capture and ARP terminals; an empty `-i` lets `sniff` choose another interface.
 
 ### 5.3 Assign static lab addresses
 
